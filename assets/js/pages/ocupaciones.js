@@ -365,7 +365,7 @@
   }
 
   function htmlFuentes(o) {
-    return `<section class="bloque" aria-labelledby="fu-titulo"><h3 id="fu-titulo">Menciones ocupacionales en otras fuentes</h3>` +
+    return `<section class="bloque" aria-labelledby="fu-titulo"><h3 id="fu-titulo">Puestos ocupacionales de otras fuentes</h3>` +
       `<p class="fuentes-nota">Información complementaria proveniente de los últimos levantamientos de las encuestas CASEN y ENADEL. Estas permiten identificar otras denominaciones asociadas a la ocupación. Son menciones registradas en cada fuente y no forman parte de la clasificación oficial CIUO-08.</p>` +
       `<div class="fuentes">${FUENTES.map((f) => htmlFuente(f, o)).join("")}</div></section>`;
   }
@@ -373,11 +373,11 @@
   /* ---------- Nube de competencias (SABE) ---------- */
   const NUBE = { w: 720, h: 360, min: 12, max: 36, pad: 3 };
   const COLOR_TIPO = {
-    "Técnico-cognitiva": "#0d4a70",
-    "Técnico-física": "#1b7a70",
-    "Competencia digital básica": "#b45f06",
+    "Técnico-cognitiva": "#002A51",
+    "Técnico-física": "#0076B7",
+    "Competencia digital básica": "#1F7F93",
     "Competencia digital avanzada": "#7a3b8f",
-    "Certificación": "#a8281f",
+    "Certificación": "#C71F30",
   };
   const colorTipo = (t) => COLOR_TIPO[t] ?? "#51636f";
   const anchoTexto = (txt, px) => OLT.medir.ancho(txt, px, "600");
@@ -423,8 +423,8 @@
   function htmlNube(o) {
     const items = sabePorCiuo.get(o.cod) ?? [];
     if (!items.length) {
-      return `<section class="bloque"><h3>Competencias demandadas<span class="cuenta">0</span></h3>` +
-        `<p class="vacio-seccion">No hay competencias SABE registradas para esta ocupación.</p></section>`;
+      return `<section class="bloque"><h3>Competencias demandadas (SABE-SENCE)<span class="cuenta">0</span></h3>` +
+        `<p class="vacio-seccion">No hay competencias registradas para esta ocupación.</p></section>`;
     }
     if (!cacheNube.has(o.cod)) cacheNube.set(o.cod, disponerNube(items));
     const { palabras, omitidas } = cacheNube.get(o.cod);
@@ -454,13 +454,13 @@
   /* ---------- Requisitos solicitados (ENADEL) ---------- */
   const fmtN = (n) => Math.round(n).toLocaleString("es-CL");
   function htmlRequisitos(o) {
-    const cab = (c) => `<h3>Requisitos solicitados<span class="cuenta">${c}</span></h3>`;
+    const cab = (c) => `<h3>Requisitos solicitados (ENADEL)<span class="cuenta">${c}</span></h3>`;
     if (reqError) {
       return `<section class="bloque">${cab(0)}<div class="req"><p class="error-carga" role="alert">No fue posible cargar ENADEL.json. Esto no significa que la ocupación no tenga requisitos registrados. Revisa que el archivo exista en data/json/ y vuelve a renderizar el documento.</p></div></section>`;
     }
     const items = reqPorCiuo.get(o.cod) ?? [];
     if (!items.length) {
-      return `<section class="bloque">${cab(0)}<p class="vacio-seccion">No hay requisitos ENADEL registrados para esta ocupación.</p></section>`;
+      return `<section class="bloque">${cab(0)}<p class="vacio-seccion">No hay requisitos registrados para esta ocupación.</p></section>`;
     }
     const max = items[0].n || 1;
     const lis = items.map((i) =>
@@ -503,7 +503,7 @@
     let cuerpo;
     if (n) cuerpo = o.perfiles.map((p, i) => htmlPerfil(p, i === 0)).join("");
     else cuerpo = `<p class="vacio-seccion">No existen perfiles ocupacionales asociados a esta ocupación</p>`;
-    return `<section class="bloque" id="cv-perfiles"><h3>Perfiles ChileValora<span class="cuenta">${n}</span></h3>${cuerpo}</section>`;
+    return `<section class="bloque" id="cv-perfiles"><h3>Perfiles ChileValora asociados<span class="cuenta">${n}</span></h3>${cuerpo}</section>`;
   }
 
   function renderDetalle(o, foco) {
@@ -595,7 +595,7 @@
     elDetalle.innerHTML = `<p class="aviso">No se encontraron datos. Revisa que existan los archivos JSON en data/json/ y vuelve a renderizar el documento.</p>`;
     return;
   }
-  elPie.textContent = "Datos generados a partir del Clasificador Chileno de Ocupaciones (CIUO-08) y del catálogo de perfiles ocupacionales de ChileValora. Se incluyen, como información complementaria, menciones de puestos de trabajo y tareas provenientes de CASEN 2024 y ENADEL 2025, así como competencias demandadas reportadas en la plataforma SABE de SENCE. Esta información adicional está disponible únicamente para las ocupaciones clasificadas en las categorías Alta o Media del Índice de Priorización de Demanda Laboral (IPD) para la región de Tarapacá, elaborado en el marco de la Asistencia Técnica a SENCE desarrollada por este Observatorio Laboral. La vinculación entre ocupaciones, perfiles y competencias se realiza mediante el código CIUO de cuatro dígitos."; 
+  elPie.textContent = "*Datos generados a partir del Clasificador Chileno de Ocupaciones (CIUO-08). Se incluyen cruce de ocupaciones con perfiles ocupacionales del catálogo de ChileValora, menciones de puestos de trabajo y tareas provenientes de CASEN 2024 y ENADEL 2025, así como competencias demandadas reportadas en la plataforma SABE de SENCE y requisitos mencionados en ENADEL 2025. Esta información adicional está disponible únicamente para las ocupaciones clasificadas en las categorías Alta o Media del Índice de Priorización de Demanda Laboral (IPD) para la región de Tarapacá, elaborado en el marco de la Asistencia Técnica a SENCE desarrollada por este Observatorio Laboral. La vinculación entre ocupaciones, perfiles y competencias se realiza mediante el código CIUO de cuatro dígitos."; 
   // Si la tipografía web carga después del primer dibujo, se recalcula la nube
   document.fonts?.ready.then(() => {
     cacheNube.clear();

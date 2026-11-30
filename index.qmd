@@ -11,23 +11,22 @@ format:
 <!--
   Portada del visor: presentación de la página piloto y acceso a los dos módulos.
 
-  Los botones son enlaces normales a indicadores.html y ocupaciones.html.
+  Los botones son enlaces normales a indicadores.html y ocupaciones.html. La cabecera con los
+  logos sale de _includes/cabecera.html (imágenes en img/).
 
   Para cambiar textos, edita el HTML de más abajo. Para añadir un módulo, copia
   un bloque <div class="opcion">, apunta su href a la nueva página y agrégala
-  también al navbar en _quarto.yml.
+  también al menú de _includes/cabecera.html.
 -->
 
 ```{=html}
 
+{{< include _includes/cabecera.html >}}
+
 <main id="pt" class="visor">
-  <span class="etiqueta">Versión piloto</span>
-  <h1>Visor Interactivo</h1>
+  <h1>Visor interactivo</h1>
   <p class="intro">
-    Este visor, actualmente en construcción, reúne distintos indicadores que permiten explorar el mercado laboral.<br><br>    
-    Por ahora, presenta indicadores de la Encuesta Nacional de Empleo (ENE) y un catálogo de ocupaciones
-    según la clasificación CIUO-08.CL.
-    Esta versión de prueba busca integrar información del mercado laboral, detalle de ocupaciones, puestos de trabajo, habilidades y competencias demandadas. Para ello, se está recopilando distintas fuentes que se integrarán durante su construcción.<br><br>
+    Este visor reúne distintos indicadores que permiten explorar el mercado laboral para la región de Tarapacá.<br>    
     Elige una de las opciones para comenzar.
   </p>
   <div class="opciones">
@@ -63,7 +62,6 @@ format:
       </span>
     </div>
   </div>
-
 </main>
 
 <script src="assets/js/pages/portada.js"></script>

@@ -1,0 +1,42 @@
+/* Cabecera con logos y enlaces de sección (_includes/cabecera.html).
+   Ancho y relleno horizontal iguales a los del contenido (--ancho-visor), para que logos, menú y textos
+   no cambien de posición al pasar de una sección a otra. */
+html { overflow-y: scroll; scrollbar-gutter: stable; }   /* evita el salto lateral cuando una página no tiene scroll */
+
+.ol-cab {
+  --ol-alto-obs: 56px;    /* alto de cada logo: ajústalos aquí si uno se ve más grande que el otro */
+  --ol-alto-inst: 56px;
+  background: var(--tinta); color: #fff; font-family: var(--font-base);
+}
+#quarto-content > .ol-cab { padding-top: 0; }   /* anula el relleno de 14px que Quarto pone en pantallas grandes */
+.ol-cab::before {
+  content: ""; display: block; height: 6px; width: min(32%, 450px); margin: 0 auto;
+  background: linear-gradient(90deg, var(--lito) 50%, var(--rojo-marca) 50%);
+}
+.ol-cab__in {
+  max-width: var(--ancho-visor); margin: 0 auto; padding: 1.1rem 1.25rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 2rem;
+}
+.ol-cab img { display: block; width: auto; flex: none; }
+.ol-cab .ol-logo-obs { height: var(--ol-alto-obs); }
+.ol-cab .ol-logo-inst { height: var(--ol-alto-inst); }
+
+.ol-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.75rem; flex: 1 1 auto; }
+.ol-nav a {
+  color: rgba(255, 255, 255, .78); text-decoration: none; font-size: .95rem; font-weight: 600;
+  padding: .35rem .1rem; border-bottom: 3px solid transparent;
+}
+.ol-nav a:hover { color: #fff; }
+.ol-nav a[aria-current="page"] { color: #fff; border-bottom-color: var(--rojo-marca); }
+.ol-nav a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
+
+@media (max-width: 900px) {
+  /* logos arriba, menú en su propia fila */
+  .ol-nav { order: 3; flex-basis: 100%; }
+}
+@media (max-width: 520px) {
+  .ol-cab { --ol-alto-obs: 42px; --ol-alto-inst: 42px; }
+  .ol-cab__in { padding: .85rem 1.25rem; }
+  .ol-nav { gap: .25rem 1.1rem; }
+  .ol-nav a { font-size: .88rem; }
+}

@@ -1,7 +1,8 @@
 #pt {
-  max-width: 920px;
+  font: 10px/1.55 var(--font-base);
+  max-width: var(--ancho-visor);
   margin: 0 auto;
-  padding: 3rem 1.25rem 4rem;
+  padding: 1.5rem 1.25rem 3rem;
 }
 
 #pt .etiqueta {
@@ -32,7 +33,7 @@
 #pt .opcion.ocu a.boton { background: var(--lito); }
 #pt .opcion.ene a.boton:hover, #pt .opcion.ene a.boton:focus-visible { background: var(--marino-oscuro); }
 #pt .opcion.ocu a.boton:hover, #pt .opcion.ocu a.boton:focus-visible { background: var(--lito-oscuro); }
-#pt a.boton:hover, #pt a.boton:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(18, 38, 58, .22); }
+#pt a.boton:hover, #pt a.boton:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 42, 81, .22); }
 #pt a.boton:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
 #pt a.boton svg { width: 2.6rem; height: 2.6rem; flex: none; }
 #pt a.boton .nombre { font-size: 1.5rem; line-height: 1.2; font-weight: 700; }
@@ -45,7 +46,7 @@
   font-size: .9rem; line-height: 1.45;
   color: #fff; background: var(--tinta);
   border-radius: 6px;
-  box-shadow: 0 6px 16px rgba(18, 38, 58, .25);
+  box-shadow: 0 6px 16px rgba(0, 42, 81, .25);
   opacity: 0; visibility: hidden; transform: translateY(-4px);
   transition: opacity .15s ease, transform .15s ease, visibility .15s;
   pointer-events: none;
@@ -70,7 +71,7 @@
     display: grid; place-items: center;
     position: absolute; top: .6rem; right: .6rem; z-index: 1;
     width: 2.75rem; height: 2.75rem; padding: 0;      /* área táctil mínima */
-    font: 700 1.1rem/1 "Ubuntu", system-ui, sans-serif;
+    font: 700 1.1rem/1 var(--font-base);
     color: #fff; background: rgba(255, 255, 255, .18);
     border: 2px solid rgba(255, 255, 255, .85); border-radius: 50%;
     cursor: pointer;

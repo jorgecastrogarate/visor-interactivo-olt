@@ -1,0 +1,21 @@
+<header class="ol-cab">
+  <div class="ol-cab__in">
+    <img class="ol-logo-obs" src="img/olt.png" alt="Observatorio Laboral Tarapacá">
+    <nav class="ol-nav" aria-label="Secciones del visor">
+      <a href="index.html">Inicio</a>
+      <a href="indicadores.html">Indicadores ENE</a>
+      <a href="ocupaciones.html">Ocupaciones CIUO-08</a>
+    </nav>
+    <img class="ol-logo-inst" src="img/cft.png" alt="Centro de Formación Técnica Estatal de Tarapacá">
+  </div>
+</header>
+<script>
+  // Marca la sección actual en la cabecera
+  (function () {
+    var norm = function (s) { return (s || "index").replace(/\.html$/, "") || "index"; };
+    var aqui = norm(location.pathname.split("/").pop());
+    document.querySelectorAll(".ol-nav a").forEach(function (a) {
+      if (norm(a.getAttribute("href")) === aqui) a.setAttribute("aria-current", "page");
+    });
+  })();
+</script>

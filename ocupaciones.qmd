@@ -21,6 +21,8 @@ format:
 
 ```{=html}
 
+{{< include _includes/cabecera.html >}}
+
 <div id="cv" class="visor" lang="es">
   <header class="cv-cab cab">
     <h1>Catálogo de ocupaciones CIUO08</h1>
@@ -32,8 +34,8 @@ format:
       <div class="cv-filtros">
         <label class="etq" for="cv-q">Buscar por código, ocupación, puesto, perfil o mención</label>
         <input id="cv-q" type="search" autocomplete="off" spellcheck="false" placeholder="Ej.: 4110, soldador, bodega">
-        <label class="chk"><input id="cv-solo" type="checkbox"> Solo ocupaciones con perfiles ChileValora</label>
-        <label class="chk"><input id="cv-prio" type="checkbox"> Solo ocupaciones priorizadas en la región (IPD Alta o Media)</label>
+        <label class="chk"><input id="cv-solo" type="checkbox"> Sólo ocupaciones con perfiles ChileValora</label>
+        <label class="chk"><input id="cv-prio" type="checkbox"> Sólo ocupaciones priorizadas en Tarapacá*</label>
         <p id="cv-n" class="cv-n" role="status" aria-live="polite"></p>
       </div>
       <div id="cv-lista" class="cv-lista"></div>

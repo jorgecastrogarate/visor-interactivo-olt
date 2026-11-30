@@ -86,6 +86,39 @@ con su `app.R` Shiny). Los commits corresponden al historial de git de esta carp
 37. `netlify.toml`: las tres reglas de redirección llevan `force = true`, porque Netlify no aplica una
     redirección si ya existe un archivo con esa ruta; así en Netlify sigue prevaleciendo el 301 real.
 
+## 11. Actualización de los tres módulos (nuevos `modulo_*.qmd`)
+Se rehizo la migración a partir de las nuevas versiones de `modulo_portada.qmd`, `modulo_ene.qmd` y
+`modulo_ocupaciones.qmd`, con las mismas reglas de los puntos 4 a 6. Se comprobó que aplicar esas reglas
+a los `.qmd` anteriores reproducía exactamente el CSS y el HTML ya extraídos.
+38. **Estilos:** `assets/css/pages/*.css` se regeneraron desde los nuevos `<style>`. Los literales repetidos
+    siguen pasando a tokens.
+39. **Tokens y tipografía:** `tokens.css` y `visor.scss` toman la paleta nueva (`--tinta` #002A51, `--marino`
+    #005691, `--marino-oscuro` #002A51, `--lito` #0076B7, `--lito-oscuro` #005691, `--lito-claro` #dcf1f5) y
+    Verdana como `--font-base`. Portada y ocupaciones conservan su tamaño de 15px/1.55 en la raíz de la página;
+    indicadores usa el de `components.css` (16px/1.5). `_includes/head.html` se eliminó: ya no se usa Google Fonts.
+40. **Cabecera con logos y menú:** su CSS pasó a `assets/css/cabecera.css` y el HTML a `_includes/cabecera.html`.
+    El navbar de Quarto se eliminó de `_quarto.yml`: los enlaces de sección van dentro de la cabecera y la
+    sección actual se marca con `aria-current`. Requiere `img/olt.png` e `img/cft.png`; `img/**` es recurso.
+    Los dos logos tienen el mismo alto (`--ol-alto-obs`, `--ol-alto-inst`).
+    **Ancho común:** cabecera y contenido de las tres páginas usan `--ancho-visor` (1280px, en `tokens.css`)
+    y el mismo relleno, y `html` reserva siempre el espacio de la barra de scroll, para que logos, menú y
+    textos no se desplacen al cambiar de sección. En ocupaciones el `sticky` volvió a `top: 1rem`.
+41. **Indicadores:** el módulo ahora tiene dos pestañas. El script se dividió en `ene.js` (trimestral, publica
+    `window.ENE_UTIL` solo con lo propio del módulo), `ene_anual.js` y `ene_pestanas.js`. Requiere
+    `data/json/ene_indicadores_anuales.json`. Se añadieron al CSS el tooltip apilado, los filtros plegables,
+    el aviso de calidad y el orden en pantallas pequeñas.
+42. **Excel:** `OLT.export` suma el estilo `advertencia` (rojo, negrita) y `congelarEncabezado` acepta el número de
+    filas fijas, porque la hoja lleva una fila de advertencia cuando ≥50 % de las estimaciones son poco fiables.
+    La exportación anual dejó de duplicar el generador de ZIP/XML y usa `OLT.export.xlsx`.
+43. **Hash y medición:** los hashes nuevos (`#a-…`, pestañas) usan `OLT.hash`. `OLT.medir` mide con Verdana.
+44. **Portada:** se eliminó de nuevo el `postMessage` al shell Shiny y los `data-destino`; los botones apuntan a
+    `indicadores.html` y `ocupaciones.html`, y se quitó el pie propio.
+45. **Ocupaciones:** se repitió la corrección del buscador (`<aside>` → `<div role="complementary">`, `sticky`
+    bajo el navbar), porque el nuevo archivo traía la versión original.
+46. **Verificación:** `quarto render` sin errores; sintaxis y variables no definidas revisadas con eslint; humo en
+    jsdom de las tres páginas (hash `#a-…`, cambio de pestaña, ambas exportaciones a Excel leídas con openpyxl).
+    No se probó en un navegador real ni con los datos anuales reales.
+
 ## Estado final
 - Sitio Quarto de 3 páginas con navbar, sin dependencia de R ni de Shiny.
 - CSS y JS en `assets/`, con tokens, componentes y utilidades compartidas (incluida la exportación a archivos).

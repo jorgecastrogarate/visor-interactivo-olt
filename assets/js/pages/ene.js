@@ -18,11 +18,14 @@
     t_ehc: "Tasa de ocupación población con enseñanza media (H-C)",
     t_emtp: "Tasa de ocupación población con enseñanza media (T-P)", 
     t_tns: "Tasa de ocupación población con técnico de nivel superior",
-    t_pro: "Tasa de ocupación población con grado universitario y superior"  
+    t_pro: "Tasa de ocupación población con grado universitario y superior",
+    t_dpj: "Tasa de desocupación población joven (15-29 años)"
   };
   // Color de cada serie (categoria)
   const COLORES = { Total: "#1C2E5E", Hombres: "#41D8CF", Mujeres: "#4142D9" };
   const COLOR_OTRO = "#6b5b95";
+  // Variante más oscura (≥ 4,5:1 sobre blanco) para textos y marcadores; las líneas y rellenos siguen usando COLORES
+  const COLORES_TXT = { Total: "#1C2E5E", Hombres: "#0B7A75", Mujeres: "#4142D9" };
   const ORDEN_SERIES = ["Total", "Hombres", "Mujeres"];
   const ORDEN_TERR = ["tarapaca", "nacional"];
   const ORDEN_IND = ["ft", "oc", "des", "fft", "t_par", "t_oc", "t_des", "t_oi", "t_osi", "t_pj", "t_pej", "t_ehc", "t_emtp","t_tns","t_pro"];
@@ -53,6 +56,7 @@
   const esTasa = (ind) => ind.startsWith("t_");
   const nombreInd = (ind) => NOMBRES[ind] ?? ind;
   const colorDe = (cat) => COLORES[cat] ?? COLOR_OTRO;
+  const colorTxt = (cat) => COLORES_TXT[cat] ?? COLORES[cat] ?? COLOR_OTRO;
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const idxDe = (f) => Number(f.slice(0, 4)) * 12 + (Number(f.slice(5, 7)) - 1);
   // Trimestre móvil a partir del mes central (idx = año*12 + mes0)
@@ -62,7 +66,7 @@
   };
   const ym = (i) => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
   const etqLineas = (i) => etiqueta(i).split(" ");   // ["ene-mar", "2024"]
-  const anchoTxt = (t, px = 12) => OLT.medir.ancho(t, px);
+  const anchoTxt = (t, px = 14) => OLT.medir.ancho(t, px);
   const ordenar = (lista, orden) => [...lista].sort((a, b) => {
     const ia = orden.indexOf(a), ib = orden.indexOf(b);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, "es");
@@ -93,7 +97,7 @@
   const elInd = $("ene-ind"), elTerr = $("ene-terr"), elPer = $("ene-per"), elD0 = $("ene-d0"), elD1 = $("ene-d1"), elComp = $("ene-comp");
   const elTitulo = $("ene-titulo"), elSub = $("ene-sub"), elLey = $("ene-ley");
   const elGraf = $("ene-graf"), elPista = $("ene-pista"), elLive = $("ene-live"), elTabla = $("ene-tabla");
-  const btnXlsx = $("ene-xlsx"), btnPng = $("ene-png");
+  const btnXlsx = $("ene-xlsx"), btnPng = $("ene-png"), elCal = $("ene-cal");
 
   if (!indicadores.length) {
     $("ene").querySelector(".panel").innerHTML =
@@ -129,6 +133,22 @@
     return { txt, sub };
   }
 
+  // Redondeo igual al que se muestra (1 decimal en %, entero en personas); las brechas se calculan sobre valores ya redondeados
+  const redond = (v, tasa) => (v == null ? null : tasa ? Math.round(v * 1000) / 1000 : Math.round(v));
+  const difRed = (a, b, tasa) => (a == null || b == null ? null : fmtDif(redond(a, tasa), redond(b, tasa), tasa));
+  // Advertencia de calidad: se activa cuando el 50 % o más de las estimaciones del cuadro son poco fiables o no fiables
+  const TXT_ADV = "No se recomienda la publicación de este cuadro de datos, puesto que no cumple el estándar para la evaluación de la calidad de las estimaciones en encuestas de hogares (INE).";
+  const URL_ADV = "https://www.ine.gob.cl/docs/default-source/buenas-practicas/estandares/estandar/documento/estandar-evaluacion-de-calidad-de-estimaciones.pdf";
+  // Versión para PNG y Excel (no admiten enlaces con formato): la URL va como texto
+  const TXT_ADV_PLANO = `${TXT_ADV} Más información: ${URL_ADV}`;
+  const pintarAviso = (el, cal) => {
+    el.hidden = !cal.alerta;
+    el.innerHTML = cal.alerta
+      ? `<strong>\u26A0 Advertencia de calidad.</strong> ${esc(TXT_ADV)} Más información en el ` +
+        `<a href="${URL_ADV}" target="_blank" rel="noopener noreferrer">estándar del INE</a>.`
+      : "";
+  };
+
   /* ---------- Contexto del gráfico ---------- */
   function contexto() {
     const t = datos.get(state.ind)?.get(state.terr);
@@ -143,7 +163,7 @@
       if (i0 > i1) [i0, i1] = [i1, i0];
     }
     // Comparación: mismo indicador a nivel nacional (solo si se está viendo otra región)
-    const tn = state.comp && state.terr !== TERR_NAC ? datos.get(state.ind)?.get(TERR_NAC) ?? null : null;
+    const tn = state.comp && esTasa(state.ind) && state.terr !== TERR_NAC ? datos.get(state.ind)?.get(TERR_NAC) ?? null : null;
     const visibles = cats.filter((c) => !state.ocultas.has(c));
     return { t, tn, cats, visibles, visN: tn ? visibles.filter((k) => tn.cats.has(k)) : [], i0, i1, min, max, tasa: esTasa(state.ind) };
   }
@@ -185,9 +205,29 @@
     return { series, todos: series.flatMap((s) => s.pts.map((p) => p.v)) };
   }
 
+  // Proporción de estimaciones poco fiables o no fiables de la región en el rango filtrado (el nivel nacional nunca se cuenta).
+  // Dos cálculos: si solo se muestra «Total», se evalúa «Total»; si se muestra al menos un sexo, se evalúan
+  // Hombres y Mujeres (ambos, aunque solo uno esté visible) y no se considera «Total».
+  function calidadDe(c) {
+    const sexos = c.cats.filter((k) => k === "Hombres" || k === "Mujeres");
+    const base = c.visibles.some((k) => sexos.includes(k)) ? sexos : c.visibles;
+    let n = 0, m = 0;
+    for (const k of base) {
+      const mapa = c.t.cats.get(k);
+      for (let i = c.i0; i <= c.i1; i++) {
+        const r = mapa.get(i);
+        if (r && r.v != null) { n++; if (r.flag) m++; }
+      }
+    }
+    return { n, m, alerta: n > 0 && m / n >= 0.5 };
+  }
+
   // Ejes, rejilla, líneas y marcadores (sin interacción); lo usan la pantalla y la imagen PNG
   function construirGrafico(c, series, todos, W, H, tasa, mr = 18) {
-    const m = { t: state.vals === "no" ? 14 : 26, r: mr, b: 56, l: W < 560 ? 54 : 66 };
+    // Etiqueta directa al final de cada serie: reserva el margen derecho necesario
+    const etqSerie = (s) => `${s.cat}${s.nac ? " (Nac.)" : ""}`;
+    const anchoEtq = Math.max(0, ...series.filter((s) => s.pts.length).map((s) => anchoTxt(etqSerie(s), 14) + 14));
+    const m = { t: state.vals === "no" ? 14 : 26, r: Math.max(mr, anchoEtq), b: 56, l: W < 560 ? 54 : 66 };
     const { t: tx } = ticksX(c.i0, c.i1, W - m.l - m.r);
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     // El eje Y siempre parte de 0 (o del mínimo, si hubiera valores negativos)
@@ -204,15 +244,15 @@
     for (const v of yt) {
       const y = Y(v);
       marcas += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="#e1e8eb" stroke-width="1"/>` +
-        `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#51636f">${fmtEje(v)}</text>`;
+        `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="14" fill="#51636f">${fmtEje(v)}</text>`;
     }
     marcas += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="#9fb0b9" stroke-width="1"/>`;
     // Eje X
     for (const i of tx) {
       const x = X(i), y0 = m.t + ih, [l1, l2] = etqLineas(i);
       marcas += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + 5}" stroke="#9fb0b9"/>` +
-        `<text text-anchor="${x - 30 < 0 ? "start" : x + 30 > W ? "end" : "middle"}" font-size="12" fill="#51636f">` +
-        `<tspan x="${x}" y="${y0 + 20}">${esc(l1)}</tspan><tspan x="${x}" y="${y0 + 34}">${esc(l2 ?? "")}</tspan></text>`;
+        `<text text-anchor="${x - 30 < 0 ? "start" : x + 30 > W ? "end" : "middle"}" font-size="14" fill="#51636f">` +
+        `<tspan x="${x}" y="${y0 + 20}">${esc(l1)}</tspan><tspan x="${x}" y="${y0 + 36}">${esc(l2 ?? "")}</tspan></text>`;
     }
     // Líneas (se cortan donde falta el dato)
     for (const s of series) {
@@ -226,21 +266,31 @@
       const mostrarTodos = s.pts.length <= 30;
       for (const p of s.nac ? [] : s.pts) {
         if (p.flag) {
-          marcas += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" fill="#fff" stroke="${col}" stroke-width="2"/>`;
+          marcas += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" fill="#fff" stroke="${colorTxt(s.cat)}" stroke-width="2"/>`;
         } else if (mostrarTodos) {
           marcas += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.5" fill="${col}"/>`;
         }
       }
       // Valores escritos sobre la línea
       if (state.vals !== "no" && s.pts.length && !s.nac) {
-        const k = Number(state.vals) || Math.max(1, Math.ceil(40 / (iw / Math.max(1, c.i1 - c.i0))));   // «Automática»: evita solapes
+        const k = Number(state.vals) || Math.max(1, Math.ceil(48 / (iw / Math.max(1, c.i1 - c.i0))));   // «Automática»: evita solapes
         const sel = s.pts.filter((p) => (state.ancla === "ini" ? p.i - c.i0 : c.i1 - p.i) % k === 0);
         for (const p of new Set(sel)) {
           const x = X(p.i), y = Y(p.v);
           marcas += `<text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="${x + 26 > W ? "end" : x - 26 < 0 ? "start" : "middle"}" ` +
-            `font-size="11" font-weight="600" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmtValor(p.v, tasa)}</text>`;
+            `font-size="13" font-weight="600" fill="${colorTxt(s.cat)}" stroke="#fff" stroke-width="3" paint-order="stroke">${fmtValor(p.v, tasa)}</text>`;
         }
       }
+    }
+    // Etiquetas directas (se separan si quedan a menos de 16 px)
+    const fin = series.filter((s) => s.pts.length).map((s) => {
+      const p = s.pts[s.pts.length - 1];
+      return { txt: etqSerie(s), x: X(p.i), y: Y(p.v), col: colorTxt(s.cat) };
+    }).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < fin.length; k++) if (fin[k].y - fin[k - 1].y < 16) fin[k].y = fin[k - 1].y + 16;
+    for (const e of fin) {
+      marcas += `<text x="${(e.x + 7).toFixed(1)}" y="${(e.y + 4).toFixed(1)}" font-size="14" font-weight="600" fill="${e.col}" ` +
+        `stroke="#fff" stroke-width="3" paint-order="stroke">${esc(e.txt)}</text>`;
     }
     return { marcas, geo: { W, H, m, iw, ih, X, Y, c, series, tasa } };
   }
@@ -252,7 +302,9 @@
     btnXlsx.disabled = !c; btnPng.disabled = !c;
 
     elTitulo.textContent = state.titulo.trim() || nombreInd(state.ind);
+    $("ene-fil-res").textContent = [nombreT, PERIODOS.find((x) => x.id === state.per)?.etq ?? "Rango personalizado", c?.tn ? "vs. Nacional" : null].filter(Boolean).join(" · ");
     elLey.innerHTML = ""; elTabla.innerHTML = ""; elGraf.innerHTML = ""; tip = cursorG = svgEl = geo = null;
+    elCal.hidden = true;
 
     if (!c) {
       elSub.textContent = "";
@@ -270,6 +322,7 @@
         `Punteada: ${esc(nombreTerr.get(TERR_NAC))}</span>` : "");
 
     const { series, todos } = prepararSeries(c);
+    pintarAviso(elCal, calidadDe(c));
     if (!todos.length) {
       elGraf.innerHTML = `<p class="vacio">No hay datos en este período para las series seleccionadas.</p>`;
       elPista.textContent = "";
@@ -321,6 +374,20 @@
     return h;
   }
 
+  // Fila de brecha (región − nivel nacional): solo la diferencia de tasas, calculada con los valores ya redondeados
+  function filaBrecha(cat, idx, c) {
+    const a = c.t.cats.get(cat)?.get(idx)?.v ?? null, b = c.tn.cats.get(cat)?.get(idx)?.v ?? null;
+    const d = difRed(a, b, true);
+    const nom = c.visN.length > 1 ? `Brecha ${cat}` : "Brecha";
+    return `<tr class="br"><th scope="row"><span class="sw" style="--c:${colorTxt(cat)}"></span>${esc(nom)} (vs. Nacional)</th>` +
+      (d ? `<td>${d.txt}</td>` : `<td class="nd">s/d</td>`) + `<td class="vc"></td><td class="vc"></td></tr>`;
+  }
+  // Etiqueta cada celda con su encabezado (en pantallas pequeñas la tabla del tooltip se apila)
+  function etiquetarTip(el) {
+    const cab = [...el.querySelectorAll("thead th")].map((h) => h.textContent);
+    for (const tr of el.querySelectorAll("tbody tr:not(.fl)")) [...tr.querySelectorAll("td")].forEach((td, i) => td.setAttribute("data-l", cab[i + 1] ?? ""));
+  }
+
   function periodoDe(idx, c) {
     for (const cat of c.cats) { const r = c.t.cats.get(cat).get(idx); if (r?.periodo) return r.periodo; }
     return etiqueta(idx);
@@ -349,7 +416,9 @@
       `<table><thead><tr><th scope="col">Serie</th><th scope="col">${c.tasa ? "Tasa" : "Total"}</th>` +
       `<th scope="col">Var. mensual</th><th scope="col">Var. anual</th></tr></thead><tbody>` +
       c.visibles.map((cat) => filaTip(cat, idx, c)).join("") +
-      c.visN.map((cat) => filaTip(cat, idx, c, c.tn, " (Nacional)")).join("") + `</tbody></table>`;
+      c.visN.map((cat) => filaTip(cat, idx, c, c.tn, " (Nacional)")).join("") +
+      (c.tn ? c.visN.map((cat) => filaBrecha(cat, idx, c)).join("") : "") + `</tbody></table>`;
+    etiquetarTip(tip);
     tip.hidden = false;
 
     // Posición: a la derecha del cursor si cabe; si no, a la izquierda
@@ -401,7 +470,7 @@
 
   const nombreArchivo = (ext) => {
     const per = { "12": "1-año", "24": "2-años", "60": "5-años", todo: "serie-completa" }[state.per] ?? `${ym(state.d0 ?? 0)}_a_${ym(state.d1 ?? 0)}`;
-    return `ene_${state.ind}_${state.terr}${state.comp && state.terr !== TERR_NAC ? "_vs-nacional" : ""}_${per}.${ext}`;
+    return `ene_${state.ind}_${state.terr}${state.comp && esTasa(state.ind) && state.terr !== TERR_NAC ? "_vs-nacional" : ""}_${per}.${ext}`;
   };
 
   function exportarExcel() {
@@ -413,7 +482,10 @@
     // Hoja "Datos": una fila por trimestre móvil, en orden cronológico
     const cols = [...c.visibles.map((k) => ({ k, t: c.t, etq: k })), ...c.visN.map((k) => ({ k, t: c.tn, etq: `${k} (Nacional)` }))];
     const enc = ["Trimestre móvil", "Mes central", ...cols.map((x) => x.etq), ...cols.map((x) => `Fiabilidad ${x.etq}`)];
-    const filas = [enc.map((v) => ({ v, est: ESTILO.encabezado }))];
+    const cal = calidadDe(c), off = cal.alerta ? 1 : 0;
+    const filas = [];
+    if (off) filas.push([{ v: "\u26A0 " + TXT_ADV_PLANO, est: ESTILO.advertencia }]);
+    filas.push(enc.map((v) => ({ v, est: ESTILO.encabezado })));
     for (let i = c.i0; i <= c.i1; i++) {
       const serie = Math.round(Date.UTC(Math.floor(i / 12), i % 12, 1) / 86400000) + 25569;   // fecha serial de Excel
       const reg = cols.map((x) => x.t.cats.get(x.k).get(i));
@@ -425,12 +497,13 @@
       ]);
     }
     const hojaDatos = {
-      nombre: "Datos", filas, congelarEncabezado: true,
+      nombre: "Datos", filas, congelarEncabezado: 1 + off,
       anchos: [18, 12, ...cols.map(() => 14), ...cols.map(() => 24)]
     };
 
     // Hoja "Información": qué se exportó
     const info = [
+      ...(cal.alerta ? [["ADVERTENCIA", `\u26A0 ${TXT_ADV_PLANO}`, 5]] : []),
       ["Indicador", nombreInd(state.ind)],
       ["Código del indicador", state.ind],
       ["Región", nombreT + (c.tn ? " y nivel nacional" : "")],
@@ -443,7 +516,7 @@
     ];
     const hojaInfo = {
       nombre: "Información", anchos: [24, 90],
-      filas: info.map(([k, v]) => [{ v: k, est: ESTILO.encabezado }, v])
+      filas: info.map(([k, v, e]) => [{ v: k, est: ESTILO.encabezado }, e ? { v, est: e } : v])
     };
 
     const nombre = nombreArchivo("xlsx");
@@ -459,7 +532,7 @@
     const { series, todos } = prepararSeries(c);
     if (!todos.length) return;
 
-    const FAM = "'Ubuntu', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+    const FAM = "'Verdana', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
     const W = 1100, mg = 28, altoGraf = 400, escala = 2;
     const ctx = document.createElement("canvas").getContext("2d");
     const medir = (t, px, peso) => { ctx.font = `${peso} ${px}px ${FAM}`; return ctx.measureText(t).width; };
@@ -469,7 +542,7 @@
     // Título: indicador + período
     const titulo = state.titulo.trim() || `${nombreInd(state.ind)}, ${etiqueta(c.i0)} a ${etiqueta(c.i1)}`;
     for (const l of envolver(titulo, W - 2 * mg, (t) => medir(t, 22, 700))) {
-      capa += `<text x="${mg}" y="${y + 22}" font-size="22" font-weight="700" fill="#12263a">${esc(l)}</text>`;
+      capa += `<text x="${mg}" y="${y + 22}" font-size="22" font-weight="700" fill="#002A51">${esc(l)}</text>`;
       y += 28;
     }
     y += 4;
@@ -480,24 +553,33 @@
     let x = mg;
     for (const s of series.filter((q) => !q.nac)) {
       capa += `<circle cx="${x + 6}" cy="${y + 8}" r="6" fill="${colorDe(s.cat)}"/>` +
-        `<text x="${x + 18}" y="${y + 13}" font-size="14" fill="#12263a">${esc(s.cat)}</text>`;
+        `<text x="${x + 18}" y="${y + 13}" font-size="14" fill="#002A51">${esc(s.cat)}</text>`;
       x += 18 + medir(s.cat, 14, 400) + 26;
     }
     if (c.tn) {
       capa += `<line x1="${x}" x2="${x + 28}" y1="${y + 8}" y2="${y + 8}" stroke="#51636f" stroke-width="2" stroke-dasharray="7 5"/>` +
-        `<text x="${x + 36}" y="${y + 13}" font-size="14" fill="#12263a">${esc("Punteada: " + nombreTerr.get(TERR_NAC))}</text>`;
+        `<text x="${x + 36}" y="${y + 13}" font-size="14" fill="#002A51">${esc("Punteada: " + nombreTerr.get(TERR_NAC))}</text>`;
     }
     y += 30;
     // Gráfico
     const g = construirGrafico(c, series, todos, W, altoGraf, c.tasa, mg);
     capa += `<g transform="translate(0 ${y})">${g.marcas}</g>`;
     y += altoGraf;
+    const cal = calidadDe(c);
+    if (cal.alerta) {
+      y += 6;
+      for (const l of envolver("\u26A0 " + TXT_ADV_PLANO, W - 2 * mg, (t) => medir(t, 13, 700))) {
+        capa += `<text x="${mg}" y="${y + 13}" font-size="13" font-weight="700" fill="#a8281f">${esc(l)}</text>`;
+        y += 18;
+      }
+      y += 6;
+    }
     // Pie: nota de fiabilidad (izquierda, solo si corresponde) y fuente (derecha)
     if (series.some((s) => s.pts.some((p) => p.flag))) {
-      capa += `<circle cx="${mg + 5}" cy="${y + 12}" r="4" fill="#fff" stroke="#12263a" stroke-width="2"/>` +
-        `<text x="${mg + 16}" y="${y + 16}" font-size="12" fill="#51636f">Dato poco fiable o no fiable</text>`;
+      capa += `<circle cx="${mg + 5}" cy="${y + 12}" r="4" fill="#fff" stroke="#002A51" stroke-width="2"/>` +
+        `<text x="${mg + 16}" y="${y + 16}" font-size="14" fill="#51636f">Dato poco fiable o no fiable</text>`;
     }
-    capa += `<text x="${W - mg}" y="${y + 16}" text-anchor="end" font-size="12" fill="#51636f">${esc(FUENTE_IMAGEN)}</text>`;
+    capa += `<text x="${W - mg}" y="${y + 16}" text-anchor="end" font-size="14" fill="#51636f">${esc(FUENTE_IMAGEN)}</text>`;
     const H = y + 32;
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FAM}">` +
@@ -532,7 +614,8 @@
     elPer.innerHTML = PERIODOS.map((p) =>
       `<button type="button" data-per="${p.id}" aria-pressed="${p.id === state.per}">${p.etq}</button>`).join("");
     // Comparación con el nivel nacional (solo si se ve otra región y el indicador tiene datos nacionales)
-    const hayNac = state.terr !== TERR_NAC && disp.has(TERR_NAC);
+    const hayNac = esTasa(state.ind) && state.terr !== TERR_NAC && disp.has(TERR_NAC);
+    $("ene-g-comp").hidden = !esTasa(state.ind);   // la comparación nacional solo aplica a las tasas
     elComp.innerHTML = `<button type="button" aria-pressed="${state.comp && hayNac}"${hayNac ? "" : ` disabled title="Disponible al elegir una región distinta de Nacional"`}>Nivel nacional</button>`;
     // Desde / Hasta: todos los trimestres móviles disponibles; reflejan siempre el rango que se está mostrando
     const c = contexto();
@@ -548,6 +631,8 @@
     const disp = datos.get(ind);
     if (!state.terr || !disp.has(state.terr)) state.terr = territorios.find((t) => disp.has(t));
     state.cur = null;
+    // En pantallas pequeñas se parte con una sola serie (Total) para no saturar el gráfico; el resto se activa desde la leyenda
+    if (window.matchMedia("(max-width: 640px)").matches) state.ocultas = new Set(disp.get(state.terr)?.cats.has("Total") ? ORDEN_SERIES.filter((k) => k !== "Total") : []);
     if (actualizarHash) OLT.hash.set(ind);
     pintarControles();
     dibujar();
@@ -576,7 +661,11 @@
   elComp.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
-    state.comp = !state.comp; state.cur = null; pintarControles(); dibujar();
+    state.comp = !state.comp; state.cur = null;
+    // Al comparar con el nivel nacional se deja solo «Total» para no dibujar 6 líneas (se reactivan desde la leyenda)
+    const c0 = contexto();
+    if (state.comp && c0 && c0.cats.includes("Total")) state.ocultas = new Set(ORDEN_SERIES.filter((k) => k !== "Total"));
+    pintarControles(); dibujar();
   });
 
   /* ---------- Rango y personalización ---------- */
@@ -637,11 +726,22 @@
     if (h !== state.ind && datos.has(h)) elegirIndicador(h, { actualizarHash: false });
   });
 
+  // Utilidades y configuración compartidas con la pestaña «Anuales» (script siguiente)
+  window.ENE_UTIL = {
+    nf0, nf1, nfEje, esTasa, ticksNice, ordenar, fmtValor, fmtDif, redond, difRed, TXT_ADV, URL_ADV, TXT_ADV_PLANO, pintarAviso,
+    NOMBRES, COLORES, COLORES_TXT, COLOR_OTRO, ORDEN_SERIES, ORDEN_TERR, ORDEN_IND, FUENTE_IMAGEN
+  };
+
   /* ---------- Inicio ---------- */
   $("ene-pie").textContent =
     "Cada punto es un trimestre móvil. La variación mensual compara con el trimestre móvil anterior (un mes antes) y la anual con el de 12 meses antes; " +
     "en las tasas las diferencias se expresan en puntos porcentuales (pp). Los datos poco fiables o no fiables se señalan con \u26A0 y con un círculo vacío.";
+  // Los filtros van abiertos en pantallas grandes y plegados en pantallas pequeñas
+  const mqPeq = window.matchMedia("(max-width: 640px)");
+  const ajustarFiltros = () => document.querySelectorAll("#ene details.filtros").forEach((d) => { d.open = !mqPeq.matches; });
+  ajustarFiltros();
+  mqPeq.addEventListener?.("change", ajustarFiltros);
   llenarIndicadores();
   const inicial = OLT.hash.get();
-  elegirIndicador(datos.has(inicial) ? inicial : indicadores[0], { actualizarHash: false });
+  elegirIndicador(datos.has(inicial) ? inicial : datos.has("t_des") ? "t_des" : indicadores[0], { actualizarHash: false });
 })();

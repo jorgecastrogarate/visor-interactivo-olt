@@ -9,15 +9,24 @@ format:
 ---
 
 <!--
-  Visor de indicadores ENE (trimestre móvil).
+  Visor de indicadores ENE: pestaña «Trimestrales» (trimestre móvil) y pestaña «Anuales».
 
   Requiere data/json/ene_indicadores.json (lo genera el script de exportación).
   Cada registro: indicador, periodo, fecha, desagregacion, categoria,
                  territorio, territorio_nombre, estimacion, flag.
 
-  El JSON se incrusta al renderizar con el shortcode include. Estilos y script
-  viven en assets/css/pages/ene.css y assets/js/pages/ene.js.
-  Si cambias el JSON, vuelve a renderizar.
+  Pestaña «Anuales»: requiere data/json/ene_indicadores_anuales.json. Cada registro:
+                 indicador, tipo ("serie" | "distribucion" | "total_cat"), variable, ano,
+                 desagregacion, categoria, grupo, grupo_nombre, orden, territorio,
+                 territorio_nombre, estimacion, flag.
+    - tipo "serie" (totales y tasas): barras por año; «Total» o «Por sexo» agrupado.
+    - tipo "distribucion": no se lista; sus % se usan como etiquetas en los indicadores *_total.
+    - tipo "total_cat" (indicadores *_total): barras horizontales con el total de ocupados
+      por categoría, para un año elegido (o apiladas al 100% con toda la serie).
+
+  Los JSON se incrustan al renderizar con el shortcode include. Estilos y scripts viven en
+  assets/css/pages/ene.css y assets/js/pages/ (ene.js = trimestral, ene_anual.js = anual,
+  ene_pestanas.js = pestañas). Si cambias un JSON, vuelve a renderizar.
 
   Para ajustar nombres de indicadores, colores y rangos de periodo, edita las
   constantes NOMBRES, COLORES y PERIODOS al inicio de assets/js/pages/ene.js. La frecuencia de
@@ -26,11 +35,20 @@ format:
 
 ```{=html}
 
+{{< include _includes/cabecera.html >}}
+
 <div id="ene" class="visor" lang="es">
   <header class="ene-cab cab">
     <h1>Indicadores del mercado laboral</h1>
-    <p>Elige un indicador para explorar los datos por trimestre móvil.Personaliza el gráfico, elige el periodo, título y etiquetas, y descárgalo en formato PNG.<br>Selecciona ver datos en tabla para descargar los datos en formato Excel y generar tus propias visualizaciones</p>
+    <p>Elige la periodicidad (trimestres o años) y un indicador para explorar los datos. Personaliza el gráfico, elige el periodo, título y etiquetas, y descárgalo como imagen.<br>Selecciona "Ver datos en tabla" para descargar los datos en formato Excel y generar tus propias visualizaciones</p>
   </header>
+
+  <div class="tabs" role="tablist" aria-label="Periodicidad de los indicadores">
+    <button type="button" role="tab" id="ene-tab-trim" data-tab="trim" aria-selected="true" aria-controls="ene-tp-trim">Trimestrales</button>
+    <button type="button" role="tab" id="ene-tab-anual" data-tab="anual" aria-selected="false" aria-controls="ene-tp-anual" tabindex="-1">Anuales</button>
+  </div>
+
+  <div id="ene-tp-trim" role="tabpanel" aria-labelledby="ene-tab-trim">
 
   <div class="ene-ind">
     <label for="ene-ind">Indicadores</label>
@@ -38,12 +56,13 @@ format:
   </div>
 
   <section class="panel" aria-labelledby="ene-titulo">
+    <details class="filtros" open><summary><span>Filtros</span><span class="fil-r" id="ene-fil-res"></span></summary>
     <div class="barra">
       <div class="grupo" role="group" aria-labelledby="ene-lbl-terr">
         <span id="ene-lbl-terr">Región</span>
         <div class="seg" id="ene-terr"></div>
       </div>
-      <div class="grupo" role="group" aria-labelledby="ene-lbl-comp">
+      <div class="grupo" id="ene-g-comp" role="group" aria-labelledby="ene-lbl-comp">
         <span id="ene-lbl-comp">Compáralo con</span>
         <div class="seg" id="ene-comp"></div>
       </div>
@@ -51,19 +70,23 @@ format:
         <span id="ene-lbl-per">Período</span>
         <div class="seg" id="ene-per"></div>
       </div>
-      <div class="grupo"><label for="ene-d0">Desde</label><select id="ene-d0"></select></div>
-      <div class="grupo"><label for="ene-d1">Hasta</label><select id="ene-d1"></select></div>
+      <div class="rango-fila">
+        <div class="grupo"><label for="ene-d0">Desde</label><select id="ene-d0"></select></div>
+        <div class="grupo"><label for="ene-d1">Hasta</label><select id="ene-d1"></select></div>
+      </div>
     </div>
+    </details>
     <details class="pers"><summary>Personaliza el gráfico</summary><div class="barra" id="ene-pers"></div></details>
 
     <div class="encab">
       <h2 id="ene-titulo"></h2>
       <p id="ene-sub"></p>
     </div>
+    <p class="aviso-cal" id="ene-cal" hidden></p>
 
     <div class="fila-ley">
       <div class="leyenda" id="ene-ley" role="group" aria-label="Series visibles"></div>
-      <button type="button" class="btn" id="ene-png">Descargar imagen (PNG)</button>
+      <button type="button" class="btn" id="ene-png">Descargar gráfico</button>
     </div>
 
     <div class="graf" id="ene-graf" tabindex="0" role="group"
@@ -80,6 +103,84 @@ format:
   </section>
 
   <footer id="ene-pie"></footer>
+  </div>
+
+  <div id="ene-tp-anual" role="tabpanel" aria-labelledby="ene-tab-anual" hidden>
+    <div class="ene-ind">
+      <label for="ea-ind">Indicadores</label>
+      <select id="ea-ind"></select>
+    </div>
+
+    <section class="panel" aria-labelledby="ea-titulo">
+      <details class="filtros" open><summary><span>Filtros</span><span class="fil-r" id="ea-fil-res"></span></summary>
+      <div class="barra">
+        <div class="grupo" role="group" aria-labelledby="ea-lbl-terr">
+          <span id="ea-lbl-terr">Región</span>
+          <div class="seg" id="ea-terr"></div>
+        </div>
+        <div class="grupo" id="ea-g-comp" role="group" aria-labelledby="ea-lbl-comp" hidden>
+          <span id="ea-lbl-comp">Compáralo con</span>
+          <div class="seg" id="ea-comp"></div>
+        </div>
+        <div class="grupo" id="ea-g-vista" role="group" aria-labelledby="ea-lbl-vista" hidden>
+          <span id="ea-lbl-vista">Gráfico</span>
+          <div class="seg" id="ea-vista"></div>
+        </div>
+        <div class="grupo" id="ea-g-sexo" role="group" aria-labelledby="ea-lbl-sexo">
+          <span id="ea-lbl-sexo">Población</span>
+          <div class="seg" id="ea-sexo"></div>
+        </div>
+        <div class="grupo" id="ea-g-brecha" role="group" aria-labelledby="ea-lbl-brecha" hidden>
+          <span id="ea-lbl-brecha">Gráfico</span>
+          <div class="seg" id="ea-brecha"></div>
+        </div>
+        <div class="grupo" id="ea-g-ano" hidden>
+          <label for="ea-ano">Año</label>
+          <select id="ea-ano"></select>
+        </div>
+        <div class="grupo" id="ea-g-per" role="group" aria-labelledby="ea-lbl-per">
+          <span id="ea-lbl-per">Período</span>
+          <div class="seg" id="ea-per"></div>
+        </div>
+        <div class="rango-fila" id="ea-g-rango">
+          <div class="grupo" id="ea-g-d0"><label for="ea-d0">Desde</label><select id="ea-d0"></select></div>
+          <div class="grupo" id="ea-g-d1"><label for="ea-d1">Hasta</label><select id="ea-d1"></select></div>
+        </div>
+      </div>
+      </details>
+      <details class="pers"><summary>Personaliza el gráfico</summary><div class="barra" id="ea-pers">
+        <div class="grupo" id="ea-g-etq" role="group" aria-labelledby="ea-lbl-etq" hidden>
+          <span id="ea-lbl-etq">Valores</span>
+          <div class="seg" id="ea-etq"></div>
+        </div>
+      </div></details>
+
+      <div class="encab">
+        <h2 id="ea-titulo"></h2>
+        <p id="ea-sub"></p>
+      </div>
+      <p class="aviso-cal" id="ea-cal" hidden></p>
+
+      <div class="fila-ley">
+        <div class="leyenda" id="ea-ley" role="group" aria-label="Series visibles"></div>
+        <button type="button" class="btn" id="ea-png">Descargar gráfico</button>
+      </div>
+
+      <div class="graf" id="ea-graf" tabindex="0" role="group"
+           aria-label="Gráfico de barras. Usa las flechas del teclado para recorrer las barras."></div>
+
+      <p class="pista" id="ea-pista"></p>
+      <p class="sr" id="ea-live" role="status" aria-live="polite"></p>
+
+      <details class="tabla">
+        <summary>Ver datos en tabla</summary>
+        <div class="acciones"><button type="button" class="btn" id="ea-xlsx">Exportar a Excel</button></div>
+        <div class="scroll" id="ea-tabla"></div>
+      </details>
+    </section>
+
+    <footer id="ea-pie"></footer>
+  </div>
 </div>
 
 <!-- Datos: se incrustan al renderizar (ver nota al inicio del documento) -->
@@ -87,9 +188,15 @@ format:
 {{< include data/json/ene_indicadores.json >}}
 </script>
 
+<script type="application/json" id="d-ene-anual">
+{{< include data/json/ene_indicadores_anuales.json >}}
+</script>
+
 <script src="assets/js/core/util.js"></script>
 <script src="assets/js/core/hash.js"></script>
 <script src="assets/js/core/medir.js"></script>
 <script src="assets/js/core/export.js"></script>
 <script src="assets/js/pages/ene.js"></script>
+<script src="assets/js/pages/ene_anual.js"></script>
+<script src="assets/js/pages/ene_pestanas.js"></script>
 ```

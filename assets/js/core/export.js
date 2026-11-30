@@ -10,7 +10,7 @@ OLT.export = (() => {
   const colLetra = (i) => { let s = ""; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
   // Estilos disponibles para las celdas
-  const ESTILO = { normal: 0, encabezado: 1, entero: 2, porcentaje: 3, fecha: 4 };
+  const ESTILO = { normal: 0, encabezado: 1, entero: 2, porcentaje: 3, fecha: 4, advertencia: 5 };
 
   const CRC = (() => {
     const t = new Uint32Array(256);
@@ -46,19 +46,20 @@ OLT.export = (() => {
   const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-  // Índices de estilo = ESTILO: 0 normal, 1 negrita, 2 entero con miles, 3 porcentaje 0,0 %, 4 fecha aaaa-mm
+  // Índices de estilo = ESTILO: 0 normal, 1 negrita, 2 entero con miles, 3 porcentaje 0,0 %, 4 fecha aaaa-mm, 5 advertencia (rojo, negrita)
   const ESTILOS = XML + `<styleSheet ${NS}>` +
     `<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="yyyy\-mm"/></numFmts>` +
-    `<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>` +
+    `<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFA8281F"/><name val="Calibri"/></font></fonts>` +
     `<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>` +
     `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="5">` +
+    `<cellXfs count="6">` +
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
     `<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>` +
     `<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>` +
     `<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>` +
+    `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
     `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
   // Celda: null/undefined = vacía; texto o número directo; o { v, est } con un valor de ESTILO
@@ -74,14 +75,15 @@ OLT.export = (() => {
   const hojaXml = (h) => {
     const filas = h.filas.map((fila, i) =>
       `<row r="${i + 1}">${fila.map((c, j) => celdaXml(colLetra(j) + (i + 1), c)).join("")}</row>`).join("");
-    const vistas = h.congelarEncabezado
-      ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : "";
+    const fijas = h.congelarEncabezado === true ? 1 : h.congelarEncabezado || 0;   // n.º de filas fijas arriba
+    const vistas = fijas
+      ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${fijas}" topLeftCell="A${fijas + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : "";
     const cols = h.anchos?.length
       ? `<cols>${h.anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
     return XML + `<worksheet ${NS}>${vistas}${cols}<sheetData>${filas}</sheetData></worksheet>`;
   };
 
-  // hojas: [{ nombre, filas: [[celda, ...], ...], anchos?: [n, ...], congelarEncabezado?: bool }]
+  // hojas: [{ nombre, filas: [[celda, ...], ...], anchos?: [n, ...], congelarEncabezado?: true | n.º de filas fijas }]
   // Devuelve un Blob .xlsx. En cada fila, la celda j va en la columna j (A, B, ...), en orden.
   function xlsx(hojas) {
     const idx = hojas.map((_, i) => i + 1);

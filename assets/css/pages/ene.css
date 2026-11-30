@@ -1,5 +1,5 @@
 #ene {
-  max-width: 1100px;
+  max-width: var(--ancho-visor);
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
 }
@@ -56,7 +56,7 @@
 #ene .tip {
   position: absolute; z-index: 5; top: 10px; left: 0; pointer-events: none;
   background: #fff; border: 1px solid #8fa1ab; border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(18, 38, 58, .16);
+  box-shadow: 0 4px 14px rgba(0, 42, 81, .16);
   padding: .6rem .75rem .65rem; font-size: .84rem; line-height: 1.35;
   max-width: calc(100% - 8px);
 }
@@ -69,6 +69,8 @@
 #ene .tip thead th { font-size: .7rem; font-weight: 600; color: var(--suave); padding-bottom: .25rem; border-bottom: 1px solid var(--linea); }
 #ene .tip tbody th { font-weight: 600; }
 #ene .tip .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem; background: var(--c); }
+#ene .tip .fv { display: block; font-size: .72rem; font-weight: 600; color: var(--ambar); }
+#ene .tip .fv.nf { color: var(--rojo); }
 #ene .tip td small { color: var(--suave); margin-left: .3rem; }
 #ene .tip td.nd { color: var(--suave); }
 #ene .tip tr.fl td { padding-top: 0; padding-bottom: .3rem; font-size: .78rem; font-weight: 600; color: var(--ambar); }
@@ -107,10 +109,56 @@
   #ene .seg button { padding: .38rem .55rem; font-size: .82rem; min-width: 0; }
   /* En pantallas angostas el detalle se muestra bajo el gráfico, para no tapar las líneas */
   #ene .tip { position: static; margin-top: .6rem; max-width: none; box-shadow: none; font-size: .8rem; padding: .5rem .6rem; }
-  #ene .tip th, #ene .tip td { padding-right: .5rem; }
-  #ene .tip thead th { white-space: normal; vertical-align: bottom; }
-  #ene .tip td small { display: block; margin-left: 0; }
+  #ene .tip td small { display: inline; margin-left: .3rem; }
+  /* Tooltip apilado: una fila con la categoría y, debajo, una fila con sus valores (cada uno con su encabezado) */
+  #ene .tip table, #ene .tip tbody { display: block; width: 100%; }
+  #ene .tip thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #ene .tip tr { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding: .45rem 0; border-top: 1px solid var(--linea); }
+  #ene .tip tbody th { flex: 0 0 100%; padding: 0; white-space: normal; }
+  #ene .tip td { flex: 1 1 0; min-width: 5rem; padding: 0; white-space: normal; }
+  #ene .tip td::before { content: attr(data-l); display: block; font-size: .7rem; font-weight: 600; color: var(--suave); }
+  #ene .tip tr.fl { border-top: 0; padding-top: 0; margin-top: -.3rem; }
+  #ene .tip tr.fl td { flex: 0 0 100%; }
+  /* Orden en pantallas pequeñas: título, leyenda, gráfico y detalle primero; después los controles */
+  #ene .panel { display: flex; flex-direction: column; }
+  #ene .panel .encab { order: 1; } #ene .panel .fila-ley { order: 2; } #ene .panel .graf { order: 3; }
+  #ene .panel .pista { order: 4; } #ene .panel .filtros { order: 5; margin-top: .9rem; }
+  /* Controles plegados en «Filtros», con un resumen de lo elegido */
+  #ene details.filtros > summary {
+    display: flex; justify-content: space-between; gap: .75rem; cursor: pointer; list-style: none;
+    padding: .55rem .75rem; border: 1px solid var(--borde-control); border-radius: 4px; background: var(--marino-claro); font-weight: 600;
+  }
+  #ene details.filtros > summary::-webkit-details-marker { display: none; }
+  #ene details.filtros > summary::after { content: "\25BE"; }
+  #ene details.filtros[open] > summary::after { content: "\25B4"; }
+  #ene details.filtros .fil-r { flex: 1; text-align: right; font-weight: 400; color: var(--suave); font-size: .85rem; }
+  #ene details.filtros[open] .fil-r { display: none; }
+  #ene details.filtros[open] > .barra { margin-top: .7rem; }
+  /* Espacio reservado para el detalle: la página no salta al tocar el gráfico */
+  #ene .tip, #ene .tip[hidden] { display: block !important; min-height: 9.5rem; }
+  #ene .tip[hidden] { visibility: hidden; }
+  /* Gráficos anuales altos (muchos años o categorías): desplazamiento vertical propio */
+  #ene .gsc { max-height: 65vh; overflow-y: auto; overscroll-behavior: contain; }
+  #ene .panel details.pers { order: 6; } #ene .panel details.tabla { order: 7; } #ene .panel .sr { order: 8; }
 }
+#ene details.filtros > summary { display: none; }
+@media (max-width: 640px) { #ene details.filtros > summary { display: flex; } }
+#ene .tip tr.br { border-top: 1px dashed var(--linea); font-style: italic; }
+
+/* Tooltip: datos numéricos alineados a la derecha (en pantallas pequeñas el tooltip se apila y se mantiene a la izquierda) */
+@media (min-width: 641px) {
+  #ene .tip thead th:not(:first-child), #ene .tip tbody td { text-align: right; }
+  #ene .tip tr.fl td { text-align: left; }
+}
+@media (max-width: 640px) { #ene .tip td.vc { display: none; } }
+
+/* Desde / Hasta: siempre juntos, en una fila propia al final de los filtros */
+#ene .rango-fila { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+
+/* Advertencia de calidad (≥ 50 % de estimaciones poco fiables o no fiables) */
+#ene .aviso-cal { border-left: 4px solid var(--rojo); background: var(--rojo-claro); padding: .6rem .85rem; margin: 0 0 .9rem; font-size: .88rem; line-height: 1.45; }
+#ene .aviso-cal strong { color: var(--rojo); }
+#ene .aviso-cal a { color: var(--marino); font-weight: 600; }
 
 /* ---------- Pestañas y vista anual ---------- */
 #ene [hidden] { display: none !important; }
@@ -135,7 +183,21 @@
   display: inline-block; width: .8rem; height: .7rem; vertical-align: -1px; margin: 0 .2rem 0 .1rem;
   background: repeating-linear-gradient(45deg, #51636f 0 2px, #fff 2px 4px); border: 1px solid #51636f;
 }
-#ene #ene-comp button { border-radius: 4px; }
+#ene #ene-comp button, #ene #ea-comp button { border-radius: 4px; }
 #ene details.pers { margin: 0 0 1rem; }
 #ene details.pers summary { cursor: pointer; font-weight: 600; font-size: .92rem; margin-bottom: .7rem; }
 #ene .grupo input[type="text"] { padding: .38rem .6rem; font-size: .9rem; min-width: 16rem; border: 1px solid var(--borde-control); border-radius: 4px; }
+
+/* Pantallas pequeñas: «Personaliza el gráfico» y «Ver datos en tabla» con el mismo formato que «Filtros» */
+@media (max-width: 640px) {
+  #ene .panel details.pers, #ene .panel details.tabla { margin-top: .6rem; }
+  #ene .panel details.pers > summary, #ene .panel details.tabla > summary {
+    display: flex; justify-content: space-between; align-items: center; gap: .75rem; cursor: pointer; list-style: none;
+    padding: .55rem .75rem; margin: 0; border: 1px solid var(--borde-control); border-radius: 4px; background: var(--marino-claro);
+    font-size: 1rem; font-weight: 600;
+  }
+  #ene .panel details.pers > summary::-webkit-details-marker, #ene .panel details.tabla > summary::-webkit-details-marker { display: none; }
+  #ene .panel details.pers > summary::after, #ene .panel details.tabla > summary::after { content: "\25BE"; }
+  #ene .panel details.pers[open] > summary::after, #ene .panel details.tabla[open] > summary::after { content: "\25B4"; }
+  #ene .panel details.pers[open] > summary, #ene .panel details.tabla[open] > summary { margin-bottom: .7rem; }
+}

@@ -7,23 +7,14 @@ project:
     - ocupaciones.qmd
   resources:
     - assets/js/**
+    - img/**
 
 website:
   title: "Visor Interactivo"
   search: false
   bread-crumbs: false
-  navbar:
-    background: primary
-    collapse-below: md
-    left:
-      - text: "Inicio"
-        href: index.qmd
-      - text: "Indicadores ENE"
-        href: indicadores.qmd
-      - text: "Ocupaciones CIUO-08"
-        href: ocupaciones.qmd
   page-footer:
-    center: "Página realizada por el Observatorio Laboral de Tarapacá, ejecutado por el Centro de Formación Técnica Estatal de Tarapacá."
+    center: "Desarrollado por el Observatorio Laboral de Tarapacá, ejecutado por el Centro de Formación Técnica Estatal de Tarapacá."
 
 format:
   html:
@@ -34,4 +25,4 @@ format:
     css:
       - assets/css/tokens.css
       - assets/css/components.css
-    include-in-header: _includes/head.html
+      - assets/css/cabecera.css

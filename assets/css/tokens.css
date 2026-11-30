@@ -1,8 +1,9 @@
 /* Tokens de diseño del visor. Única fuente de verdad de colores y tipografía.
-   Los valores eran idénticos en los tres módulos; solo variaba qué subconjunto declaraba cada uno. */
+   Paleta y tipografía según la versión actual de los módulos (azules institucionales y Verdana). */
 :root {
+  --ancho-visor: 1280px;   /* ancho común de cabecera y contenido en todas las páginas */
   /* Texto y superficies */
-  --tinta: #12263a;
+  --tinta: #002A51;
   --suave: #51636f;
   --fondo: #f3f6f7;
   --papel: #ffffff;
@@ -10,16 +11,17 @@
   --linea-suave: #edf1f3;
 
   /* Marca */
-  --marino: #0d4a70;
-  --marino-oscuro: #0a3a58;
+  --marino: #005691;
+  --marino-oscuro: #002A51;
   --marino-claro: #e4eff6;
-  --lito: #1b7a70;
-  --lito-oscuro: #14615a;
-  --lito-claro: #e3f2ef;
+  --lito: #0076B7;
+  --lito-oscuro: #005691;
+  --lito-claro: #dcf1f5;
 
   /* Estados */
   --rojo: #a8281f;
   --rojo-claro: #fbefee;
+  --rojo-marca: #E22C3E;   /* franja de la cabecera con logos */
   --ambar: #8a5200;
 
   /* Controles */
@@ -27,5 +29,5 @@
   --texto-deshabilitado: #8b9aa3;
 
   /* Tipografía */
-  --font-base: "Ubuntu", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-base: Verdana, Geneva, "DejaVu Sans", sans-serif;
 }
