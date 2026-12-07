@@ -36,7 +36,7 @@ format:
           <path d="M6 6v36h36"/>
           <path d="M13 32l9-10 7 6 12-15"/>
         </svg>
-        <span class="nombre">Indicadores ENE</span>
+        <span class="nombre">Indicadores</span>
         <span class="flecha">Ver indicadores &rarr;</span>
       </a>
       <button type="button" class="info" aria-expanded="false" aria-controls="tip-ene" aria-label="Más información sobre Indicadores ENE">i</button>
@@ -52,7 +52,7 @@ format:
           <path d="M8 34a6 6 0 0 1 6-6h26"/>
           <path d="M16 15h16M16 21h10"/>
         </svg>
-        <span class="nombre">Catálogo CIUO-08</span>
+        <span class="nombre">Catálogo ocupaciones</span>
         <span class="flecha">Ver catálogo &rarr;</span>
       </a>
       <button type="button" class="info" aria-expanded="false" aria-controls="tip-ocu" aria-label="Más información sobre el Catálogo CIUO-08">i</button>
